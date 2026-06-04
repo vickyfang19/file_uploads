@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>临时文件分享站</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 1.5rem;
+        }
+        .upload-area {
+            border: 2px dashed #ccc;
+            padding: 2rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            transition: border-color 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #007bff;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .custom-file-upload {
+            display: inline-block;
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #007bff;
+            color: white;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        button#uploadBtn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+            width: 100%;
+        }
+        button#uploadBtn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        #status {
+            margin-top: 1rem;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 1rem;
+        }
+        #downloadLink {
+            display: block;
+            margin-top: 10px;
+            color: #007bff;
+            text-decoration: none;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📁 临时文件分享</h1>
+    <p class="info">限制：最大 500MB，保存 24 小时，每人每天限传 30 次</p>
+    
+    <div class="upload-area">
+        <label for="fileInput" class="custom-file-upload">
+            选择文件
+        </label>
+        <input type="file" id="fileInput">
+        <div id="fileName" style="margin-top: 10px; color: #555;"></div>
+    </div>
+
+    <button id="uploadBtn" onclick="uploadFile()">上传文件</button>
+
+    <div id="status"></div>
+    <a id="downloadLink" href="#" target="_blank" style="display:none;">下载链接</a>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const fileNameDisplay = document.getElementById('fileName');
+    const statusDiv = document.getElementById('status');
+    const downloadLink = document.getElementById('downloadLink');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    // 显示选中的文件名
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            fileNameDisplay.textContent = this.files[0].name;
+            // 重置状态
+            statusDiv.style.display = 'none';
+            downloadLink.style.display = 'none';
+        } else {
+            fileNameDisplay.textContent = '';
+        }
+    });
+
+    async function uploadFile() {
+        if (!fileInput.files || fileInput.files.length === 0) {
+            showStatus('请先选择一个文件！', 'error');
+            return;
+        }
+
+        const file = fileInput.files[0];
+        
+        // 前端简单校验大小 (500MB = 500 * 1024 * 1024 bytes)
+        if (file.size > 500 * 1024 * 1024) {
+            showStatus('文件大小超过 500MB 限制！', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = '上传中...';
+        showStatus('正在上传...', 'info');
+
+        try {
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                showStatus('✅ ' + result.message, 'success');
+                // 构建下载链接
+                const url = window.location.origin + result.download_url;
+                downloadLink.href = url;
+                downloadLink.textContent = url;
+                downloadLink.style.display = 'block';
+            } else {
+                showStatus('❌ ' + (result.error || '上传失败'), 'error');
+            }
+        } catch (error) {
+            showStatus('❌ 网络错误: ' + error.message, 'error');
+        } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = '上传文件';
+        }
+    }
+
+    function showStatus(message, type) {
+        statusDiv.textContent = message;
+        statusDiv.className = type; // success, error, info
+        statusDiv.style.display = 'block';
+        if (type === 'info') {
+            statusDiv.style.backgroundColor = '#e2e6ea';
+            statusDiv.style.color = '#333';
+            statusDiv.style.border = '1px solid #ccc';
+        }
+    }
+</script>
+
+</body>
+</html>

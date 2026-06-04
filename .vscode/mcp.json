@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "devkit": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "dev_kit_mcp_server.mcp_server", "--root-dir", "."]
+    }
+  }
+}
